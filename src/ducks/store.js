@@ -1,8 +1,8 @@
-import { createStore, combineReducers } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import userReducer from './userReducer';
 
-const rootReducer = combineReducers({
-    userReducer
-})
-
-export default createStore(rootReducer);
+export default configureStore({
+    reducer: {
+        userReducer
+    }
+});
