@@ -1,4 +1,3 @@
-require('dotenv').config();
 const express = require('express'),
       massive = require('massive'),
       session = require('express-session'),
@@ -18,7 +17,7 @@ app.use(session({
     cookie: { maxAge: 1000 * 60 * 60 * 24 * 30 }
 }));
 
-app.use(express.static(__dirname + '/../build'));
+app.use(express.static(path.join(__dirname, '../build')));
 
 massive({
     connectionString: CONNECTION_STRING,
@@ -26,7 +25,15 @@ massive({
 }).then(db => {
     app.set('db', db)
     console.log('db connected')
-    app.listen(SERVER_PORT, () => console.log(`Budgeting on port ${ SERVER_PORT }`));
+    app.listen(SERVER_PORT, err => {
+        if(err) {
+            throw err;
+        }
+        console.log(`Budgeting on port ${ SERVER_PORT }`);
+    });
+}).catch(err => {
+    console.error('db connection failed', err);
+    process.exit(1);
 });
 
 // auth endpoints

@@ -1,5 +1,15 @@
-const { S3_BUCKET, AMAZON_ACCESS_KEY_ID, AMAZON_SECRET_ACCESS_KEY } = process.env,
-      aws = require('aws-sdk');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3'),
+      { getSignedUrl } = require('@aws-sdk/s3-request-presigner'),
+      { S3_BUCKET, AMAZON_ACCESS_KEY_ID, AMAZON_SECRET_ACCESS_KEY } = process.env;
+
+const s3 = new S3Client({
+    region: 'us-west-1',
+    credentials: {
+        accessKeyId: AMAZON_ACCESS_KEY_ID,
+        secretAccessKey: AMAZON_SECRET_ACCESS_KEY
+    },
+    requestChecksumCalculation: 'WHEN_REQUIRED'
+});
 
 module.exports = {
     updateUserInfo: (req, res) => {
@@ -13,36 +23,26 @@ module.exports = {
             })
             .catch(err => res.status(500).send(err))
     },
-    getSignedUrl: (req, res) => {
-        aws.config = {
-            region: 'us-west-1',
-            accessKeyId: AMAZON_ACCESS_KEY_ID,
-            secretAccessKey: AMAZON_SECRET_ACCESS_KEY
-        }
-
-        const s3 = new aws.S3(),
-              fileName = req.query['file-name'],
+    getSignedUrl: async (req, res) => {
+        const fileName = req.query['file-name'],
               fileType = req.query['file-type'],
-              s3Params = {
+              putCommand = new PutObjectCommand({
                   Bucket: S3_BUCKET,
                   Key: fileName,
-                  Expires: 60,
                   ContentType: fileType,
                   ACL: 'public-read'
-              };
+              });
 
-        s3.getSignedUrl('putObject', s3Params, (err, data) => {
-            if(err) {
-                console.log(err);
-                return res.end();
-            }
-            const returnData = {
-                signedRequest: data,
+        try {
+            const signedRequest = await getSignedUrl(s3, putCommand, { expiresIn: 60 });
+            res.send({
+                signedRequest,
                 url: `https://${ S3_BUCKET }.s3.amazonaws.com/${ fileName }`
-            };
-
-            return res.send(returnData)
-        });
+            });
+        } catch(err) {
+            console.log(err);
+            res.sendStatus(500);
+        }
     },
     updateProfilePic: (req, res) => {
         const { profile_pic } = req.body,
