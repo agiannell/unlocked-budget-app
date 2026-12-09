@@ -5,7 +5,7 @@ const js = require('@eslint/js'),
       { defineConfig, globalIgnores } = require('eslint/config');
 
 module.exports = defineConfig([
-    globalIgnores(['build', 'coverage']),
+    globalIgnores(['build', 'coverage', 'infra/cdk.out']),
     {
         files: ['src/**/*.{js,jsx}'],
         extends: [
@@ -35,6 +35,12 @@ module.exports = defineConfig([
         languageOptions: {
             sourceType: 'commonjs',
             globals: globals.node
+        }
+    },
+    {
+        files: ['server/**/*.test.js'],
+        languageOptions: {
+            sourceType: 'module'
         }
     },
     {

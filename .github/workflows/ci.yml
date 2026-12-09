@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      # A developer's ~/.yarnrc can point at a private mirror, which then ends
+      # up in yarn.lock where CI (and this public repo) can't use it.
+      - name: yarn.lock only uses the public registry
+        run: |
+          if grep -E 'resolved "https?://' yarn.lock | grep -vE 'resolved "https://registry\.(npmjs\.org|yarnpkg\.com)/'; then
+            echo '::error::yarn.lock has a resolved URL outside the public registry (listed above)'
+            exit 1
+          fi
+      - run: yarn install --frozen-lockfile
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn test
+      # The stack publishes build/, so the synth below needs it.
+      - run: yarn build
+      # A real synth, including the Lambda bundles, with no AWS access. The
+      # hosted-zone lookup (made once alias records are on) is answered from a
+      # fake context for a fake account.
+      - name: Seed a fake hosted-zone lookup
+        run: |
+          echo '{"hosted-zone:account=111111111111:domainName=anthonygnl.com:region=us-west-2":{"Id":"/hostedzone/ZFAKE","Name":"anthonygnl.com."}}' > cdk.context.json
+        working-directory: infra
+      - name: cdk synth
+        run: yarn cdk synth --quiet
+        env:
+          CDK_DEFAULT_ACCOUNT: '111111111111'
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      # The role ARN contains the account ID, and this repo is public, so it
+      # lives in a repository secret rather than in this file.
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-west-2
+      - name: cdk deploy
+        run: yarn cdk deploy --require-approval never

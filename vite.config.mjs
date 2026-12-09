@@ -18,6 +18,8 @@ export default defineConfig({
     },
     test: {
         environment: 'jsdom',
+        // The infra tests bundle both Lambdas with esbuild.
+        testTimeout: 60_000,
         setupFiles: './src/setupTests.js'
     }
 });

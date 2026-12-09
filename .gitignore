@@ -11,6 +11,10 @@
 # production
 /build
 
+# cdk
+/infra/cdk.out
+/infra/cdk.context.json
+
 # misc
 .DS_Store
 .env.local

@@ -1,13 +1,10 @@
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3'),
       { getSignedUrl } = require('@aws-sdk/s3-request-presigner'),
-      { S3_BUCKET, AMAZON_ACCESS_KEY_ID, AMAZON_SECRET_ACCESS_KEY } = process.env;
+      { S3_BUCKET } = process.env;
 
+// Credentials come from the Lambda's role in AWS, or the AWS profile locally.
 const s3 = new S3Client({
     region: 'us-west-1',
-    credentials: {
-        accessKeyId: AMAZON_ACCESS_KEY_ID,
-        secretAccessKey: AMAZON_SECRET_ACCESS_KEY
-    },
     requestChecksumCalculation: 'WHEN_REQUIRED'
 });
 

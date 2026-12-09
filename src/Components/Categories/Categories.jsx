@@ -13,7 +13,7 @@ const Categories = props => {
           [ spent, setSpent ] = useState(0);
 
     useEffect(() => {
-        axios.get(`api/transaction-sum/${ catId }`)
+        axios.get(`/api/transaction-sum/${ catId }`)
             .then(res => {
                 setSpent(res.data.sum);
                 setRemaining(amount - spent);

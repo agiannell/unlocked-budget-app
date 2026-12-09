@@ -21,7 +21,7 @@ const DashHeader = props => {
     // }, [props])
 
     const logout = () => {
-        axios.get('auth/logout')
+        axios.get('/auth/logout')
             .then(() => {
                 props.clearUser()
                 navigate('/signin')

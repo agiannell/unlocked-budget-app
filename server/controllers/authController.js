@@ -39,7 +39,7 @@ module.exports = {
         res.status(202).send(req.session.user)
     },
     logout: async(req, res) => {
-        req.session.destroy();
+        req.session = null;
         res.sendStatus(200);
     },
     getUser: async(req, res) => {
