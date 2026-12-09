@@ -13,7 +13,7 @@ const ProfileHeader = props => {
           navigate = useNavigate();
 
     const logout = () => {
-        axios.get('auth/logout')
+        axios.get('/auth/logout')
             .then(() => {
                 clearUser()
                 navigate('/signin')
