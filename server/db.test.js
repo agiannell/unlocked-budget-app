@@ -1,7 +1,7 @@
 // @vitest-environment node
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { createDb, parametersFor, splitStatements, withRetry } from './db';
+import { createDb, parametersFor, splitStatements, typeParsers, withRetry } from './db';
 
 const QUERIES_DIR = path.join(__dirname, '..', 'db');
 
@@ -94,6 +94,22 @@ describe('createDb', () => {
 
         await expect(db.budget.create_category('group', 'user', 'Rent', 1200)).rejects.toBe(failure);
         expect(pool.client.release).toHaveBeenCalledWith(failure);
+    });
+});
+
+describe('typeParsers', () => {
+    const NUMERIC_OID = 1700;
+    const TEXT_OID = 25;
+
+    it('turn DSQL\'s fixed-scale numerics into plain numbers', () => {
+        const parseNumeric = typeParsers.getTypeParser(NUMERIC_OID, 'text');
+
+        expect(parseNumeric('12.000000')).toBe(12);
+        expect(parseNumeric('12.500000')).toBe(12.5);
+    });
+
+    it('leave other types to pg', () => {
+        expect(typeParsers.getTypeParser(TEXT_OID, 'text')('12.000000')).toBe('12.000000');
     });
 });
 

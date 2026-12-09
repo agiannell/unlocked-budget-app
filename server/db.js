@@ -1,6 +1,6 @@
 const { readdirSync, readFileSync } = require('node:fs'),
       path = require('node:path'),
-      { Pool } = require('pg'),
+      { Pool, types } = require('pg'),
       { AuroraDSQLPool, isOCCError } = require('@aws/aurora-dsql-node-postgres-connector');
 
 // Replaces massive: every db/<folder>/<name>.sql becomes db.<folder>.<name>(...params),
@@ -98,15 +98,35 @@ function createDb({ pool, queriesDir }) {
     ]));
 }
 
+const NUMERIC_OID = 1700;
+
+// pg returns numeric as a string, and DSQL stores a bare `numeric` with a fixed
+// scale of 6, so 12 would reach the page as "12.000000". Amounts are dollars with
+// at most two decimals, well within a JS number's precision.
+const typeParsers = {
+    getTypeParser: (oid, format) => oid === NUMERIC_OID ? Number : types.getTypeParser(oid, format)
+};
+
 // DSQL in AWS (an IAM token per connection, no password); any Postgres locally.
 function createPool({ DSQL_ENDPOINT, DSQL_USER = 'admin', CONNECTION_STRING }) {
     if (DSQL_ENDPOINT) {
-        return new AuroraDSQLPool({ host: DSQL_ENDPOINT, user: DSQL_USER, max: 3, idleTimeoutMillis: 60_000 });
+        return new AuroraDSQLPool({
+            host: DSQL_ENDPOINT,
+            user: DSQL_USER,
+            max: 3,
+            idleTimeoutMillis: 60_000,
+            types: typeParsers
+        });
     }
     if (CONNECTION_STRING) {
-        return new Pool({ connectionString: CONNECTION_STRING, ssl: { rejectUnauthorized: false }, max: 3 });
+        return new Pool({
+            connectionString: CONNECTION_STRING,
+            ssl: { rejectUnauthorized: false },
+            max: 3,
+            types: typeParsers
+        });
     }
     throw new Error('Set DSQL_ENDPOINT or CONNECTION_STRING');
 }
 
-module.exports = { createDb, createPool, withRetry, splitStatements, parametersFor, loadQueries };
+module.exports = { createDb, createPool, withRetry, splitStatements, parametersFor, loadQueries, typeParsers };
